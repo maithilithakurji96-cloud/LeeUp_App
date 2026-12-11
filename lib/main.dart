@@ -291,3 +291,88 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
             child: Row(
               children: [
                 Expanded(
+class LeeUpChatScreen extends StatefulWidget {
+  final String name, firstMsg;
+  final bool isAI;
+  const LeeUpChatScreen({super.key, required this.name, required this.firstMsg, required this.isAI});
+  @override
+  State<LeeUpChatScreen> createState() => _LeeUpChatScreenState();
+}
+
+class _LeeUpChatScreenState extends State<LeeUpChatScreen> {
+  final _ctrl = TextEditingController();
+  final List<Map<String, String>> _msgs = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _msgs.add({"me": "false", "text": widget.firstMsg, "hi": ""});
+  }
+
+  Future<String> _ask(String p) async {
+    final u = Uri.https('https://googleapis.com', '/v1beta/models/gemini-2.5-flash:generateContent', {'key': geminiApiKey});
+    final r = await http.post(u, headers: {"Content-Type": "application/json"}, body: jsonEncode({"contents": [{"parts": [{"text": p}]}]}));
+    return r.statusCode == 200 ? jsonDecode(r.body)["candidates"][0]["content"]["parts"][0]["text"] : "Error: ${r.statusCode}";
+  }
+
+  Future<void> _send() async {
+    if (_ctrl.text.trim().isEmpty) return;
+    final t = _ctrl.text.trim();
+    setState(() => _msgs.add({"me": "true", "text": t, "hi": ""}));
+    _ctrl.clear();
+    if (widget.isAI) {
+      final rep = await _ask(t);
+      setState(() => _msgs.add({"me": "false", "text": rep, "hi": ""}));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.name)),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: _msgs.length,
+              itemBuilder: (context, i) {
+                final m = _msgs[i];
+                final isMe = m["me"] == "true";
+                return Align(
+                  alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: isMe ? const Color(0xFF0A6E7D) : Colors.grey.shade200, borderRadius: BorderRadius.circular(14)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(m["text"]!, style: TextStyle(color: isMe ? Colors.white : Colors.black)),
+                        if (m["hi"]!.isNotEmpty) Text(m["hi"]!, style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.bold)),
+                        if (!isMe && m["hi"]!.isEmpty)
+                          TextButton(
+                            onPressed: () async {
+                              final tr = await _ask("Translate into Hindi only: ${m["text"]}");
+                              setState(() => _msgs[i]["hi"] = "हिंदी: $tr");
+                            },
+                            child: const Text("Translate to Hindi"),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(child: Padding(padding: const EdgeInsets.all(8.0), child: TextField(controller: _ctrl, decoration: const InputDecoration(hintText: "Write a message...")))),
+              IconButton(icon: const Icon(Icons.send, color: Color(0xFF0A6E7D)), onPressed: _send),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
