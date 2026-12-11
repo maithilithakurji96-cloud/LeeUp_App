@@ -16,7 +16,7 @@ jobs:
       - run: cp /tmp/main_backup.dart lib/main.dart
       - run: rm -rf test
       - run: flutter pub add http
-      - run: flutter build apk --release
+      - run: flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: LeeUp-App-APK
