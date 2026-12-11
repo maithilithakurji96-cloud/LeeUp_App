@@ -310,7 +310,7 @@ class _LeeUpChatScreenState extends State<LeeUpChatScreen> {
   }
 
   Future<String> _ask(String p) async {
-    final u = Uri.https('https://googleapis.com', '/v1beta/models/gemini-2.5-flash:generateContent', {'key': geminiApiKey});
+    final u = Uri.https('generativelanguage.googleapis.com', '/v1beta/models/gemini-2.5-flash:generateContent', {'key': geminiApiKey});
     final r = await http.post(u, headers: {"Content-Type": "application/json"}, body: jsonEncode({"contents": [{"parts": [{"text": p}]}]}));
     return r.statusCode == 200 ? jsonDecode(r.body)["candidates"][0]["content"]["parts"][0]["text"] : "Error: ${r.statusCode}";
   }
