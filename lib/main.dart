@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 const String geminiApiKey = 'YOUR_GEMINI_API_KEY';
 import 'package:flutter/material.dart';
 
