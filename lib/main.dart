@@ -285,12 +285,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               },
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            color: const Color(0xFF15123B),
-            child: Row(
-              children: [
-                Expanded(
+      ],
+    ),
+  );
+}
+}
 class LeeUpChatScreen extends StatefulWidget {
   final String name, firstMsg;
   final bool isAI;
