@@ -10,7 +10,10 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+      - run: cp lib/main.dart /tmp/main_backup.dart
       - run: flutter create . --platforms=android
+      - run: cp /tmp/main_backup.dart lib/main.dart
+      - run: rm -rf test
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
