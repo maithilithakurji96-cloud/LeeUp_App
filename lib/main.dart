@@ -314,7 +314,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     if (widget.userName.contains("AI")) {
                       final u = Uri.https("generativelanguage.googleapis.com", "/v1beta/models/gemini-3.5-flash-lite:generateContent", {"key": geminiApiKey});
                       try {
-                        final r = await http.post(u, headers: {"Content-Type": "application/json"}, body: jsonEncode({"contents": [{"parts": [{"text": txt}]}]}));
+                        final r = await http.post(u, headers: {"Content-Type": "application/json"}, body: jsonEncode({"systemInstruction": {"parts": [{"text": "You are LeeUp AI, the official smart assistant of the LeeUp Super App (chat, translation, business body: jsonEncode({"contents": [{"parts": [{"text": txt}]}]}) AI tools). Always understand previous context and reply clearly, concisely, and naturally in Hindi or Hinglish."}]}, "contents": _messages.reversed.take(6).toList().reversed.map((m) => {"role": m["sender"] == "me" ? "user" : "model", "parts": [{"text": m["text"]}]}).toList()}));
                         final d = jsonDecode(r.body);
                         final rep = d["candidates"]?[0]?["content"]?["parts"]?[0]?["text"] ?? "Error: ${r.body}";
                         setState(() {
