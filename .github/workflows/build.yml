@@ -17,21 +17,7 @@ jobs:
       - run: sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
       - run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/leeup-release.jks
-          python3 -c '
-          p = "android/app/build.gradle.kts"
-          s = open(p).read()
-          rel = """signingConfigs {
-              create("release") {
-                  storeFile = file("leeup-release.jks")
-                  storePassword = System.getenv("STORE_PASSWORD")
-                  keyAlias = System.getenv("KEY_ALIAS")
-                  keyPassword = System.getenv("KEY_PASSWORD")
-              }
-          }
-          buildTypes {"""
-          s = s.replace("buildTypes {", rel).replace("signingConfigs.getByName(\"debug\")", "signingConfigs.getByName(\"release\")")
-          open(p, "w").write(s)
-          '
+          sed -i 's/signingConfigs.getByName("debug")/signingConfigs.create("release") { storeFile = file("leeup-release.jks"); storePassword = System.getenv("STORE_PASSWORD"); keyAlias = System.getenv("KEY_ALIAS"); keyPassword = System.getenv("KEY_PASSWORD") }/' android/app/build.gradle.kts
       - run: cp /tmp/main_backup.dart lib/main.dart
       - run: rm -rf test
       - run: flutter pub add http
