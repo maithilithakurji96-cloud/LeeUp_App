@@ -13,6 +13,7 @@ jobs:
       - run: cp lib/main.dart /tmp/main_backup.dart
       - run: flutter create . --platforms=android
       - run: sed -i 's/android:label="[^"]*"/android:label="LeeUp"/' android/app/src/main/AndroidManifest.xml
+      - run: python3 -c "from PIL import Image; im=Image.open('app_logo.png'); w,h=im.size; c=im.crop((int(w*0.24),int(h*0.18),int(w*0.76),int(h*0.70))); [c.resize((s,s)).save(f'android/app/src/main/res/mipmap-{d}/ic_launcher.png') for d,s in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]]"
       - run: sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
       - run: cp /tmp/main_backup.dart lib/main.dart
       - run: rm -rf test

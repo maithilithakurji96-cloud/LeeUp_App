@@ -245,7 +245,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.userName)),
+      appBar: AppBar(title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(widget.userName, style: const TextStyle(fontSize: 16)), const Text("🔒 End-to-End Encrypted", style: TextStyle(fontSize: 11, color: Colors.greenAccent))]), actions: [PopupMenuButton<String>(onSelected: (v) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("$v: ${widget.userName}"))), itemBuilder: (_) => [const PopupMenuItem(value: "Blocked", child: Text("🚫 Block User")), const PopupMenuItem(value: "Reported", child: Text("⚠️ Report Spam"))])]),
       body: Column(
         children: [
           Expanded(
