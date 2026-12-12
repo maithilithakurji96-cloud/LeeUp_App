@@ -288,6 +288,49 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               },
             ),
           ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            color: const Color(0xFF151230),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    decoration: const InputDecoration(
+                      hintText: "Type a message...",
+                      border: InputBorder.none,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.send, color: Color(0xFF00E5FF)),
+                  onPressed: () async {
+                    final txt = _controller.text.trim();
+                    if (txt.isEmpty) return;
+                    setState(() {
+                      _messages.add({"sender": "me", "text": txt, "translated": ""});
+                    });
+                    _controller.clear();
+                    if (widget.userName.contains("AI")) {
+                      final u = Uri.https("generativelanguage.googleapis.com", "/v1beta/models/gemini-2.5-flash:generateContent", {"key": geminiApiKey});
+                      try {
+                        final r = await http.post(u, headers: {"Content-Type": "application/json"}, body: jsonEncode({"contents": [{"parts": [{"text": txt}]}]}));
+                        final d = jsonDecode(r.body);
+                        final rep = d["candidates"]?[0]?["content"]?["parts"]?[0]?["text"] ?? "Error: ${r.body}";
+                        setState(() {
+                          _messages.add({"sender": "other", "text": rep, "translated": ""});
+                        });
+                      } catch (e) {
+                        setState(() {
+                          _messages.add({"sender": "other", "text": "Error: $e", "translated": ""});
+                        });
+                      }
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
       ],
     ),
   );
