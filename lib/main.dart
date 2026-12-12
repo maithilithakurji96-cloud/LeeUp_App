@@ -382,7 +382,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       _typing = true;
     });
     const apiKey = String.fromEnvironment('GEMINI_API_KEY');
-    final url = 'https://' 'https://googleapis.com';
+    final url = 'https://generativelanguage.' 'https://googleapis.com$apiKey';
     try {
       final res = await http.post(
         Uri.parse(url),
