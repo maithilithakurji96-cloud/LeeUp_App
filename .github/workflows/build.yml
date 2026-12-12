@@ -22,7 +22,7 @@ jobs:
       - run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/leeup-release.jks
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
-          "$APKSIGNER" sign --ks /tmp/leeup-release.jks --ks-key-alias "${{ secrets.KEY_ALIAS }}" --ks-pass "pass:${{ secrets.STORE_PASSWORD }}" --key-pass "pass:${{ secrets.KEY_PASSWORD }}" --out build/app/outputs/flutter-apk/app-signed.apk build/app/outputs/flutter-apk/app-release.apk
+          "$APKSIGNER" sign --ks /tmp/leeup-release.jks --ks-key-alias "leeup" --ks-pass "pass:${{ secrets.STORE_PASSWORD }}" --key-pass "pass:${{ secrets.KEY_PASSWORD }}" --out build/app/outputs/flutter-apk/app-signed.apk build/app/outputs/flutter-apk/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: LeeUp-App-APK
