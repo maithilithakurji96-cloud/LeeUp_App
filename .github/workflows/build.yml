@@ -15,18 +15,15 @@ jobs:
       - run: sed -i 's/android:label="[^"]*"/android:label="LeeUp"/' android/app/src/main/AndroidManifest.xml
       - run: sudo apt-get update && sudo-apt-get install -y imagemagick && for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do convert app_logo.png -gravity center -crop 54%x54%+0-4% +repage -resize ${d#*:}x${d#*:} android/app/src/main/res/mipmap-${d%:*}/ic_launcher.png; done
       - run: sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
-      - run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/leeup-release.jks
-          sed -i 's/signingConfigs.getByName("debug")/signingConfigs.create("release") { storeFile = file("leeup-release.jks"); storePassword = System.getenv("STORE_PASSWORD"); keyAlias = System.getenv("KEY_ALIAS"); keyPassword = System.getenv("KEY_PASSWORD") }/' android/app/build.gradle.kts
       - run: cp /tmp/main_backup.dart lib/main.dart
       - run: rm -rf test
       - run: flutter pub add http
       - run: flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
-        env:
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/leeup-release.jks
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          "$APKSIGNER" sign --ks /tmp/leeup-release.jks --ks-key-alias "${{ secrets.KEY_ALIAS }}" --ks-pass "pass:${{ secrets.STORE_PASSWORD }}" --key-pass "pass:${{ secrets.KEY_PASSWORD }}" --out build/app/outputs/flutter-apk/app-signed.apk build/app/outputs/flutter-apk/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: LeeUp-App-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-signed.apk
