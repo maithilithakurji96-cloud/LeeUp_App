@@ -13,8 +13,13 @@ jobs:
       - run: cp lib/main.dart /tmp/main_backup.dart
       - run: flutter create . --platforms=android
       - run: sed -i 's/android:label="[^"]*"/android:label="LeeUp"/' android/app/src/main/AndroidManifest.xml
-      - run: sudo apt-get update && sudo apt-get install -y imagemagick && for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do convert app_logo.png -gravity center -crop 54%x54%+0-4% +repage -resize ${d#*:}x${d#*:} android/app/src/main/res/mipmap-${d%:*}/ic_launcher.png; done
+      - run: sudo apt-get update && sudo-apt-get install -y imagemagick && for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do convert app_logo.png -gravity center -crop 54%x54%+0-4% +repage -resize ${d#*:}x${d#*:} android/app/src/main/res/mipmap-${d%:*}/ic_launcher.png; done
       - run: sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
+      - run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/leeup-release.jks
+          printf "storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=leeup-release.jks\n" "${{ secrets.STORE_PASSWORD }}" "${{ secrets.KEY_PASSWORD }}" "${{ secrets.KEY_ALIAS }}" > android/key.properties
+          sed -i 's/signingConfig = signingConfigs.debug/signingConfig = signingConfigs.getByName("release")/' android/app/build.gradle.kts || true
+          sed -i 's/signingConfig signingConfigs.debug/signingConfig signingConfigs.release/' android/app/build.gradle || true
       - run: cp /tmp/main_backup.dart lib/main.dart
       - run: rm -rf test
       - run: flutter pub add http
