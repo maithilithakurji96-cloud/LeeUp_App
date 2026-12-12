@@ -288,7 +288,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               },
             ),
           ),
-          Container(
+          SafeArea(child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             color: const Color(0xFF151230),
             child: Row(
