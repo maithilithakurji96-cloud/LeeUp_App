@@ -13,7 +13,7 @@ jobs:
       - run: cp lib/main.dart /tmp/main_backup.dart
       - run: flutter create . --platforms=android
       - run: sed -i 's/android:label="[^"]*"/android:label="LeeUp"/' android/app/src/main/AndroidManifest.xml
-      - run: sudo apt-get update && sudo-apt-get install -y imagemagick && for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do convert app_logo.png -gravity center -crop 54%x54%+0-4% +repage -resize ${d#*:}x${d#*:} android/app/src/main/res/mipmap-${d%:*}/ic_launcher.png; done
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick && for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do convert app_logo.png -gravity center -crop 54%x54%+0-4% +repage -resize ${d#*:}x${d#*:} android/app/src/main/res/mipmap-${d%:*}/ic_launcher.png; done
       - run: sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
       - run: cp /tmp/main_backup.dart lib/main.dart
       - run: rm -rf test
