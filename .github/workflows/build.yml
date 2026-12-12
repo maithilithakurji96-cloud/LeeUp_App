@@ -17,13 +17,29 @@ jobs:
       - run: sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
       - run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/leeup-release.jks
-          printf "storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=leeup-release.jks\n" "${{ secrets.STORE_PASSWORD }}" "${{ secrets.KEY_PASSWORD }}" "${{ secrets.KEY_ALIAS }}" > android/key.properties
-          sed -i 's/signingConfig = signingConfigs.debug/signingConfig = signingConfigs.getByName("release")/' android/app/build.gradle.kts || true
-          sed -i 's/signingConfig signingConfigs.debug/signingConfig signingConfigs.release/' android/app/build.gradle || true
+          python3 -c '
+          p = "android/app/build.gradle.kts"
+          s = open(p).read()
+          rel = """signingConfigs {
+              create("release") {
+                  storeFile = file("leeup-release.jks")
+                  storePassword = System.getenv("STORE_PASSWORD")
+                  keyAlias = System.getenv("KEY_ALIAS")
+                  keyPassword = System.getenv("KEY_PASSWORD")
+              }
+          }
+          buildTypes {"""
+          s = s.replace("buildTypes {", rel).replace("signingConfigs.getByName(\"debug\")", "signingConfigs.getByName(\"release\")")
+          open(p, "w").write(s)
+          '
       - run: cp /tmp/main_backup.dart lib/main.dart
       - run: rm -rf test
       - run: flutter pub add http
       - run: flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
           name: LeeUp-App-APK
