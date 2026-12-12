@@ -289,7 +289,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
             ),
           ),
           SafeArea(child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            margin: const EdgeInsets.fromLTRB(12, 4, 12, 12), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             color: const Color(0xFF151230),
             child: Row(
               children: [
@@ -312,7 +312,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     });
                     _controller.clear();
                     if (widget.userName.contains("AI")) {
-                      final u = Uri.https("generativelanguage.googleapis.com", "/v1beta/models/gemini-2.5-flash:generateContent", {"key": geminiApiKey});
+                      final u = Uri.https("generativelanguage.googleapis.com", "/v1beta/models/gemini-2.5-flash-lite:generateContent", {"key": geminiApiKey});
                       try {
                         final r = await http.post(u, headers: {"Content-Type": "application/json"}, body: jsonEncode({"contents": [{"parts": [{"text": txt}]}]}));
                         final d = jsonDecode(r.body);
@@ -355,7 +355,7 @@ class _LeeUpChatScreenState extends State<LeeUpChatScreen> {
   }
 
   Future<String> _ask(String p) async {
-    final u = Uri.https('generativelanguage.googleapis.com', '/v1beta/models/gemini-2.5-flash:generateContent', {'key': geminiApiKey});
+    final u = Uri.https('generativelanguage.googleapis.com', '/v1beta/models/gemini-2.5-flash-lite:generateContent', {'key': geminiApiKey});
     final r = await http.post(u, headers: {"Content-Type": "application/json"}, body: jsonEncode({"contents": [{"parts": [{"text": p}]}]}));
     return r.statusCode == 200 ? jsonDecode(r.body)["candidates"][0]["content"]["parts"][0]["text"] : "Error: ${r.statusCode}";
   }
