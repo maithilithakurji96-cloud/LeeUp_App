@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "969764385838",
+    "project_id": "ixo-b77cb",
+    "storage_bucket": "ixo-b77cb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:969764385838:android:27792426cfe789fbacdbbf",
+        "android_client_info": {
+          "package_name": "com.aistudio.ixo.mzkqvp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB76hAQ4EyJhrgez2Ide9NP7p0LNJVomLE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

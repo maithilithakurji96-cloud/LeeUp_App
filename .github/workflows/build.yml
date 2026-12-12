@@ -12,17 +12,21 @@ jobs:
           channel: 'stable'
       - run: cp lib/main.dart /tmp/main_backup.dart
       - run: flutter create . --platforms=android
+      - run: cp google-services.json android/app/google-services.json
       - run: sed -i 's/android:label="[^"]*"/android:label="LeeUp"/' android/app/src/main/AndroidManifest.xml
       - run: sudo apt-get update && sudo apt-get install -y imagemagick && for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do convert app_logo.png -gravity center -crop 54%x54%+0-4% +repage -resize ${d#*:}x${d#*:} android/app/src/main/res/mipmap-${d%:*}/ic_launcher.png; done
       - run: sed -i '/<application/i <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
+      - run: |
+          sed -i 's/id("com.android.application")/id("com.android.application")\n    id("com.google.gms.google-services")/' android/app/build.gradle.kts
+          sed -i 's/id("com.android.application") version/id("com.google.gms.google-services") version "4.4.2" apply false\n    id("com.android.application") version/' android/settings.gradle.kts
       - run: cp /tmp/main_backup.dart lib/main.dart
       - run: rm -rf test
-      - run: flutter pub add http
+      - run: flutter pub add http firebase_core firebase_auth cloud_firestore
       - run: flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
       - run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/leeup-release.jks
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
-          "$APKSIGNER" sign --ks /tmp/leeup-release.jks --ks-key-alias "leeup" --ks-pass "pass:${{ secrets.STORE_PASSWORD }}" --key-pass "pass:${{ secrets.KEY_PASSWORD }}" --out build/app/outputs/flutter-apk/app-signed.apk build/app/outputs/flutter-apk/app-release.apk
+          "$APKSIGNER" sign --ks /tmp/leeup-release.jks --ks-key-alias leeup --ks-pass "pass:${{ secrets.STORE_PASSWORD }}" --key-pass "pass:${{ secrets.KEY_PASSWORD }}" --out build/app/outputs/flutter-apk/app-signed.apk build/app/outputs/flutter-apk/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: LeeUp-App-APK
