@@ -385,7 +385,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     final url = "https://googleapis.com";
     try {
       final res = await http.post(
-        Uri.https("generativelanguage." "googleapis.com", "/v1beta/models/gemini-2.5-flash:generateContent", {"key": apiKey}),
+        Uri.https("generativelanguage." "googleapis.com", "/v1beta/models/gemini-3.5-flash-lite:generateContent", {"key": apiKey}),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'systemInstruction': {
