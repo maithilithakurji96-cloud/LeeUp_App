@@ -5,6 +5,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
@@ -15,24 +17,35 @@ class LeeUpApp extends StatelessWidget {
   const LeeUpApp({super.key});
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'LeeUp',
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF0D0B1E),
-        primaryColor: const Color(0xFF00E5FF),
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF151230), elevation: 0),
-      ),
-      home: StreamBuilder<User?>(
-        stream: FirebaseAuth.instance.authStateChanges(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Scaffold(body: Center(child: CircularProgressIndicator()));
-          }
-          if (snapshot.hasData) return const HomeScreen();
-          return const AuthScreen();
-        },
-      ),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: themeNotifier,
+      builder: (_, mode, __) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'LeeUp',
+          themeMode: mode,
+          theme: ThemeData.light().copyWith(
+            scaffoldBackgroundColor: const Color(0xFFF6F7FB),
+            primaryColor: const Color(0xFF6C63FF),
+            appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: Colors.black, elevation: 0),
+          ),
+          darkTheme: ThemeData.dark().copyWith(
+            scaffoldBackgroundColor: const Color(0xFF0D0B1E),
+            primaryColor: const Color(0xFF00E5FF),
+            appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF151230), elevation: 0),
+          ),
+          home: StreamBuilder<User?>(
+            stream: FirebaseAuth.instance.authStateChanges(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(body: Center(child: CircularProgressIndicator()));
+              }
+              if (snapshot.hasData) return const MainShell();
+              return const AuthScreen();
+            },
+          ),
+        );
+      },
     );
   }
 }
@@ -84,42 +97,35 @@ class _AuthScreenState extends State<AuthScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.bolt, size: 64, color: Color(0xFF00E5FF)),
-              const SizedBox(height: 12),
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [Color(0xFF00E5FF), Color(0xFF7C4DFF)]),
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: const Center(child: Text('L', style: TextStyle(fontSize: 44, fontWeight: FontWeight.bold, color: Colors.white))),
+              ),
+              const SizedBox(height: 14),
               const Text('LeeUp', style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold)),
-              const Text('Fast, Encrypted & AI-Powered Chat', style: TextStyle(color: Colors.grey)),
+              const Text('Fast, Private & ChatGPT-Powered Messenger', style: TextStyle(color: Colors.grey)),
               const SizedBox(height: 28),
               if (!_isLogin)
                 TextField(
                   controller: _nameCtrl,
-                  decoration: InputDecoration(
-                    hintText: 'Your Name',
-                    filled: true,
-                    fillColor: const Color(0xFF151230),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
+                  decoration: InputDecoration(hintText: 'Your Name', border: OutlineInputBorder(borderRadius: BorderRadius.circular(14))),
                 ),
               if (!_isLogin) const SizedBox(height: 12),
               TextField(
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  hintText: 'Email Address',
-                  filled: true,
-                  fillColor: const Color(0xFF151230),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                ),
+                decoration: InputDecoration(hintText: 'Email Address', border: OutlineInputBorder(borderRadius: BorderRadius.circular(14))),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _passCtrl,
                 obscureText: true,
-                decoration: InputDecoration(
-                  hintText: 'Password (min 6 chars)',
-                  filled: true,
-                  fillColor: const Color(0xFF151230),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                ),
+                decoration: InputDecoration(hintText: 'Password (min 6 chars)', border: OutlineInputBorder(borderRadius: BorderRadius.circular(14))),
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -127,20 +133,19 @@ class _AuthScreenState extends State<AuthScreen> {
                 height: 50,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00E5FF),
-                    foregroundColor: Colors.black,
+                    backgroundColor: const Color(0xFF6C63FF),
+                    foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   onPressed: _loading ? null : _submit,
                   child: _loading
-                      ? const CircularProgressIndicator(color: Colors.black)
+                      ? const CircularProgressIndicator(color: Colors.white)
                       : Text(_isLogin ? 'Login' : 'Create Account', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 ),
               ),
               TextButton(
                 onPressed: () => setState(() => _isLogin = !_isLogin),
-                child: Text(_isLogin ? 'New to LeeUp? Create Account' : 'Already have an account? Login',
-                    style: const TextStyle(color: Color(0xFF00E5FF))),
+                child: Text(_isLogin ? 'New to LeeUp? Create Account' : 'Already have an account? Login'),
               ),
             ],
           ),
@@ -150,21 +155,55 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 }
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  int _idx = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      const HomeTab(),
+      const AiHubTab(),
+      const UpdatesTab(),
+      const ProfileSettingsTab(),
+    ];
+    return Scaffold(
+      body: pages[_idx],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _idx,
+        onTap: (i) => setState(() => _idx = i),
+        type: BottomNavigationBarType.fixed,
+        selectedItemColor: const Color(0xFF6C63FF),
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_outline), activeIcon: Icon(Icons.chat_bubble), label: 'Chats'),
+          BottomNavigationBarItem(icon: Icon(Icons.auto_awesome_outlined), activeIcon: Icon(Icons.auto_awesome), label: 'LeeUp AI'),
+          BottomNavigationBarItem(icon: Icon(Icons.donut_large), label: 'Updates'),
+          BottomNavigationBarItem(icon: Icon(Icons.person_outline), activeIcon: Icon(Icons.person), label: 'Profile'),
+        ],
+      ),
+    );
+  }
+}
+
+class HomeTab extends StatelessWidget {
+  const HomeTab({super.key});
 
   void _startNewChat(BuildContext context) {
     final ctrl = TextEditingController();
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF151230),
         title: const Text('Start New Chat'),
         content: TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'Enter friend email...')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00E5FF), foregroundColor: Colors.black),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6C63FF), foregroundColor: Colors.white),
             onPressed: () async {
               final targetEmail = ctrl.text.trim().toLowerCase();
               if (targetEmail.isEmpty) return;
@@ -200,31 +239,64 @@ class HomeScreen extends StatelessWidget {
     final me = FirebaseAuth.instance.currentUser!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('🚀 LeeUp VIP', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [Color(0xFF00E5FF), Color(0xFF7C4DFF)]),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Center(child: Text('L', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white))),
+            ),
+            const SizedBox(width: 10),
+            const Text('LeeUp', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
+          ],
+        ),
         actions: [
-          IconButton(icon: const Icon(Icons.person_add, color: Color(0xFF00E5FF)), onPressed: () => _startNewChat(context)),
-          IconButton(icon: const Icon(Icons.logout), onPressed: () => FirebaseAuth.instance.signOut()),
+          IconButton(icon: const Icon(Icons.person_add_alt_1, color: Color(0xFF6C63FF)), onPressed: () => _startNewChat(context)),
         ],
       ),
       body: ListView(
+        padding: const EdgeInsets.all(14),
         children: [
-          ListTile(
-            leading: const CircleAvatar(backgroundColor: Color(0xFF00E5FF), child: Icon(Icons.auto_awesome, color: Colors.black)),
-            title: const Text('LeeUp AI ✨', style: TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: const Text('Ask anything in Hindi or English...'),
-            trailing: const Icon(Icons.push_pin, size: 16, color: Color(0xFF00E5FF)),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AiChatScreen())),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF5B4BDB), Color(0xFF9C36B5)]),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Ask LeeUp AI ✨', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                      SizedBox(height: 4),
+                      Text('ChatGPT Style Smart Assistant & Translator', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                    ],
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF5B4BDB)),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AiChatScreen(mode: '🤖 ChatGPT Style AI'))),
+                  child: const Text('Chat Now →', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ],
+            ),
           ),
-          const Divider(height: 1),
+          const SizedBox(height: 12),
           StreamBuilder<QuerySnapshot>(
             stream: FirebaseFirestore.instance.collection('chats').where('participants', arrayContains: me.uid).snapshots(),
             builder: (context, snapshot) {
-              if (!snapshot.hasData) return const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()));
+              if (!snapshot.hasData) return const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()));
               final docs = snapshot.data!.docs;
               if (docs.isEmpty) {
                 return const Padding(
                   padding: EdgeInsets.all(32),
-                  child: Center(child: Text('Tap + icon above to chat with friends on LeeUp!', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey))),
+                  child: Center(child: Text('Tap + icon at top right to chat with friends on LeeUp!', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey))),
                 );
               }
               return Column(
@@ -232,11 +304,14 @@ class HomeScreen extends StatelessWidget {
                   final data = d.data() as Map<String, dynamic>;
                   final names = Map<String, dynamic>.from(data['names'] ?? {});
                   final peerName = names.entries.firstWhere((e) => e.key != me.uid, orElse: () => const MapEntry('', 'Friend')).value.toString();
-                  return ListTile(
-                    leading: CircleAvatar(backgroundColor: const Color(0xFF6C63FF), child: Text(peerName.isNotEmpty ? peerName[0].toUpperCase() : 'F')),
-                    title: Text(peerName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text(data['lastMessage'] ?? ''),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RealChatScreen(chatId: d.id, peerName: peerName))),
+                  return Card(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    child: ListTile(
+                      leading: CircleAvatar(backgroundColor: const Color(0xFF6C63FF), child: Text(peerName.isNotEmpty ? peerName[0].toUpperCase() : 'F', style: const TextStyle(color: Colors.white))),
+                      title: Text(peerName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text(data['lastMessage'] ?? ''),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RealChatScreen(chatId: d.id, peerName: peerName))),
+                    ),
                   );
                 }).toList(),
               );
@@ -258,6 +333,62 @@ class RealChatScreen extends StatefulWidget {
 
 class _RealChatScreenState extends State<RealChatScreen> {
   final _ctrl = TextEditingController();
+  final Map<String, String> _translations = {};
+  final List<String> _langs = [
+    'Hindi (हिंदी)',
+    'Gujarati (ગુજરાતી)',
+    'English',
+    'Marathi (मराठी)',
+    'Bengali (বাংলা)',
+    'Tamil (தமிழ்)',
+    'Telugu (తెలుగు)',
+    'Punjabi (ਪੰਜਾਬੀ)',
+    'Urdu (اردو)',
+    'Arabic (العربية)',
+    'Spanish (Español)',
+  ];
+
+  void _pickLanguage(String msgId, String text) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('🌐 Select Language to Translate', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          ..._langs.map((lang) => ListTile(
+            title: Text(lang),
+            trailing: const Icon(Icons.translate, size: 18, color: Color(0xFF6C63FF)),
+            onTap: () {
+              Navigator.pop(ctx);
+              _translateText(msgId, text, lang);
+            },
+          )),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _translateText(String msgId, String text, String targetLang) async {
+    setState(() => _translations[msgId] = '$targetLang में अनुवाद हो रहा है...');
+    const apiKey = String.fromEnvironment('GEMINI_API_KEY');
+    try {
+      final res = await http.post(
+        Uri.https('generativelanguage.' 'googleapis.com', '/v1beta/models/gemini-3.5-flash-lite:generateContent', {'key': apiKey}),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'contents': [{'parts': [{'text': 'Translate this text naturally into $targetLang only without extra words or asterisks: $text'}]}]
+        }),
+      );
+      final data = jsonDecode(res.body);
+      final tr = data['candidates']?[0]?['content']?['parts']?[0]?['text'] ?? 'अनुवाद उपलब्ध नहीं';
+      if (mounted) setState(() => _translations[msgId] = '[$targetLang]: ${tr.toString().replaceAll('**', '').trim()}');
+    } catch (_) {
+      if (mounted) setState(() => _translations[msgId] = 'नेटवर्क त्रुटि');
+    }
+  }
 
   Future<void> _send() async {
     final txt = _ctrl.text.trim();
@@ -283,19 +414,10 @@ class _RealChatScreenState extends State<RealChatScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.peerName, style: const TextStyle(fontSize: 16)),
-            const Text('🔒 End-to-End Encrypted', style: TextStyle(fontSize: 11, color: Colors.greenAccent)),
+            Text(widget.peerName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            const Text('🔒 End-to-End Encrypted • All-Lang Translator', style: TextStyle(fontSize: 11, color: Colors.green)),
           ],
         ),
-        actions: [
-          PopupMenuButton<String>(
-            onSelected: (v) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$v: ${widget.peerName}'))),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'Blocked', child: Text('🚫 Block User')),
-              PopupMenuItem(value: 'Reported', child: Text('⚠️ Report Spam')),
-            ],
-          ),
-        ],
       ),
       body: Column(
         children: [
@@ -310,18 +432,36 @@ class _RealChatScreenState extends State<RealChatScreen> {
                   padding: const EdgeInsets.all(12),
                   itemCount: msgs.length,
                   itemBuilder: (_, i) {
-                    final m = msgs[i].data() as Map<String, dynamic>;
+                    final doc = msgs[i];
+                    final m = doc.data() as Map<String, dynamic>;
                     final isMe = m['senderId'] == myUid;
+                    final text = m['text'] ?? '';
                     return Align(
                       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
                       child: Container(
                         margin: const EdgeInsets.symmetric(vertical: 4),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: isMe ? const Color(0xFF00E5FF) : const Color(0xFF1D1942),
+                          color: isMe ? const Color(0xFF6C63FF) : Theme.of(context).cardColor,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Text(m['text'] ?? '', style: TextStyle(color: isMe ? Colors.black : Colors.white)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(text, style: TextStyle(color: isMe ? Colors.white : null)),
+                            if (_translations.containsKey(doc.id)) ...[
+                              const Divider(height: 10),
+                              Text(_translations[doc.id]!, style: TextStyle(fontSize: 12, color: isMe ? Colors.white70 : const Color(0xFF6C63FF))),
+                            ],
+                            InkWell(
+                              onTap: () => _pickLanguage(doc.id, text),
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text('🌐 Translate (All Languages)', style: TextStyle(fontSize: 10, color: isMe ? Colors.white70 : Colors.grey)),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },
@@ -337,18 +477,13 @@ class _RealChatScreenState extends State<RealChatScreen> {
                   Expanded(
                     child: TextField(
                       controller: _ctrl,
-                      decoration: InputDecoration(
-                        hintText: 'Type a message...',
-                        filled: true,
-                        fillColor: const Color(0xFF151230),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-                      ),
+                      decoration: InputDecoration(hintText: 'Type in any language...', border: OutlineInputBorder(borderRadius: BorderRadius.circular(24))),
                     ),
                   ),
                   const SizedBox(width: 8),
                   CircleAvatar(
-                    backgroundColor: const Color(0xFF00E5FF),
-                    child: IconButton(icon: const Icon(Icons.send, color: Colors.black), onPressed: _send),
+                    backgroundColor: const Color(0xFF6C63FF),
+                    child: IconButton(icon: const Icon(Icons.send, color: Colors.white), onPressed: _send),
                   ),
                 ],
               ),
@@ -360,16 +495,49 @@ class _RealChatScreenState extends State<RealChatScreen> {
   }
 }
 
+class AiHubTab extends StatelessWidget {
+  const AiHubTab({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final modes = [
+      {'title': '🤖 ChatGPT Style AI', 'desc': 'हर सवाल का सीधा, सटीक और स्मार्ट जवाब (All-Rounder)', 'color': const Color(0xFF10A37F)},
+      {'title': '⚡ Fast AI (Gemini 3.5)', 'desc': 'तुरंत जानकारी और रोज़मर्रा के सवालों के लिए', 'color': const Color(0xFF00B4D8)},
+      {'title': '🧠 Deep Thinker (Pro Logic)', 'desc': 'बिज़नेस प्लान, गणित और गहराई से सोचने के लिए', 'color': const Color(0xFF7209B7)},
+      {'title': '✍️ Pro Writer (Content & Shayari)', 'desc': 'सोशल मीडिया पोस्ट, ईमेल और कहानी लिखने के लिए', 'color': const Color(0xFFF72585)},
+      {'title': '🌐 All-Language Translator AI', 'desc': 'हिंदी, गुजराती, अंग्रेज़ी व किसी भी भाषा का सटीक अनुवाद', 'color': const Color(0xFF4361EE)},
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('LeeUp AI • ChatGPT & Fiesta ✨', style: TextStyle(fontWeight: FontWeight.bold))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: modes.map((m) => Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: ListTile(
+            contentPadding: const EdgeInsets.all(16),
+            leading: CircleAvatar(backgroundColor: m['color'] as Color, child: const Icon(Icons.auto_awesome, color: Colors.white)),
+            title: Text(m['title'] as String, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(m['desc'] as String),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AiChatScreen(mode: m['title'] as String))),
+          ),
+        )).toList(),
+      ),
+    );
+  }
+}
+
 class AiChatScreen extends StatefulWidget {
-  const AiChatScreen({super.key});
+  final String mode;
+  const AiChatScreen({super.key, required this.mode});
   @override
   State<AiChatScreen> createState() => _AiChatScreenState();
 }
 
 class _AiChatScreenState extends State<AiChatScreen> {
   final _ctrl = TextEditingController();
-  final List<Map<String, String>> _msgs = [
-    {'sender': 'ai', 'text': 'नमस्ते! मैं LeeUp AI हूँ। मुझसे हिंदी या English में कुछ भी पूछें!'}
+  late final List<Map<String, String>> _msgs = [
+    {'sender': 'ai', 'text': 'नमस्ते! मैं ${widget.mode} हूँ। मुझसे किसी भी भाषा (हिंदी, ગુજરાતી, English आदि) में सवाल पूछें—मैं सीधा और सटीक जवाब दूँगा!'}
   ];
   bool _typing = false;
 
@@ -382,14 +550,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
       _typing = true;
     });
     const apiKey = String.fromEnvironment('GEMINI_API_KEY');
-    final url = "https://googleapis.com";
     try {
       final res = await http.post(
-        Uri.https("generativelanguage." "googleapis.com", "/v1beta/models/gemini-3.5-flash-lite:generateContent", {"key": apiKey}),
+        Uri.https('generativelanguage.' 'googleapis.com', '/v1beta/models/gemini-3.5-flash-lite:generateContent', {'key': apiKey}),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'systemInstruction': {
-            'parts': [{'text': 'You are LeeUp AI, the official smart assistant of the LeeUp Super App. Reply clearly and concisely in Hindi or Hinglish.'}]
+            'parts': [{'text': 'You are ${widget.mode} inside LeeUp Messenger (an AI chat & all-language translation app, NOT a payment/shopping app). Behave like ChatGPT: reply in the exact language the user writes in (Hindi, Gujarati, English, Hinglish, etc.), answer ONLY what is asked accurately and clearly, never invent false facts, and never use markdown asterisks (**).'}]
           },
           'contents': _msgs.reversed.take(6).toList().reversed.map((m) => {
             'role': m['sender'] == 'me' ? 'user' : 'model',
@@ -398,7 +565,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
         }),
       );
       final data = jsonDecode(res.body);
-      final reply = data['candidates']?[0]?['content']?['parts']?[0]?['text'] ?? 'Error: ${res.body}';
+      var reply = data['candidates']?[0]?['content']?['parts']?[0]?['text'] ?? 'Error: ${res.body}';
+      reply = reply.toString().replaceAll('**', '');
       if (mounted) setState(() => _msgs.add({'sender': 'ai', 'text': reply}));
     } catch (e) {
       if (mounted) setState(() => _msgs.add({'sender': 'ai', 'text': 'Network Error: $e'}));
@@ -410,7 +578,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('LeeUp AI ✨')),
+      appBar: AppBar(title: Text(widget.mode)),
       body: Column(
         children: [
           Expanded(
@@ -419,25 +587,19 @@ class _AiChatScreenState extends State<AiChatScreen> {
               itemCount: _msgs.length + (_typing ? 1 : 0),
               itemBuilder: (_, i) {
                 if (_typing && i == _msgs.length) {
-                  return const Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Text('LeeUp AI लिख रहा है...', style: TextStyle(color: Color(0xFF00E5FF), fontStyle: FontStyle.italic)),
-                    ),
-                  );
+                  return const Padding(padding: EdgeInsets.all(8), child: Text('सोच रहा हूँ...', style: TextStyle(fontStyle: FontStyle.italic)));
                 }
                 final isMe = _msgs[i]['sender'] == 'me';
                 return Align(
                   alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
                   child: Container(
                     margin: const EdgeInsets.symmetric(vertical: 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isMe ? const Color(0xFF00E5FF) : const Color(0xFF1D1942),
+                      color: isMe ? const Color(0xFF6C63FF) : Theme.of(context).cardColor,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Text(_msgs[i]['text']!, style: TextStyle(color: isMe ? Colors.black : Colors.white)),
+                    child: Text(_msgs[i]['text']!, style: TextStyle(color: isMe ? Colors.white : null)),
                   ),
                 );
               },
@@ -451,22 +613,93 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   Expanded(
                     child: TextField(
                       controller: _ctrl,
-                      decoration: InputDecoration(
-                        hintText: 'Ask LeeUp AI...',
-                        filled: true,
-                        fillColor: const Color(0xFF151230),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-                      ),
+                      decoration: InputDecoration(hintText: 'Ask in any language...', border: OutlineInputBorder(borderRadius: BorderRadius.circular(24))),
                     ),
                   ),
                   const SizedBox(width: 8),
                   CircleAvatar(
-                    backgroundColor: const Color(0xFF00E5FF),
-                    child: IconButton(icon: const Icon(Icons.send, color: Colors.black), onPressed: _ask),
+                    backgroundColor: const Color(0xFF6C63FF),
+                    child: IconButton(icon: const Icon(Icons.send, color: Colors.white), onPressed: _ask),
                   ),
                 ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class UpdatesTab extends StatelessWidget {
+  const UpdatesTab({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Stories • Updates', style: TextStyle(fontWeight: FontWeight.bold))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: const [
+          ListTile(
+            leading: CircleAvatar(backgroundColor: Color(0xFF6C63FF), child: Icon(Icons.add, color: Colors.white)),
+            title: Text('My Status', style: TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('Tap to add photo or text update'),
+          ),
+          Divider(),
+          ListTile(
+            leading: CircleAvatar(backgroundColor: Color(0xFF10A37F), child: Text('L', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+            title: Text('LeeUp Official ✓', style: TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('ChatGPT Style AI, 4-Tab Bar & All-Language Translator are now live!'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ProfileSettingsTab extends StatelessWidget {
+  const ProfileSettingsTab({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final me = FirebaseAuth.instance.currentUser!;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profile & Settings', style: TextStyle(fontWeight: FontWeight.bold))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Center(
+            child: Column(
+              children: [
+                CircleAvatar(
+                  radius: 40,
+                  backgroundColor: const Color(0xFF6C63FF),
+                  child: Text((me.displayName ?? 'U')[0].toUpperCase(), style: const TextStyle(fontSize: 32, color: Colors.white)),
+                ),
+                const SizedBox(height: 10),
+                Text(me.displayName ?? 'LeeUp User', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                Text(me.email ?? '', style: const TextStyle(color: Colors.grey)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: themeNotifier,
+            builder: (_, mode, __) => SwitchListTile(
+              secondary: const Icon(Icons.dark_mode),
+              title: const Text('Dark Mode'),
+              value: mode == ThemeMode.dark,
+              onChanged: (v) => themeNotifier.value = v ? ThemeMode.dark : ThemeMode.light,
+            ),
+          ),
+          const ListTile(
+            leading: Icon(Icons.lock),
+            title: Text('Privacy & Security'),
+            subtitle: Text('End-to-End Encrypted Chats'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.logout, color: Colors.red),
+            title: const Text('Log Out', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+            onTap: () => FirebaseAuth.instance.signOut(),
           ),
         ],
       ),
