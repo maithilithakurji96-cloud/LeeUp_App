@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "969764385838",
-    "project_id": "ixo-b77cb",
-    "storage_bucket": "ixo-b77cb.firebasestorage.app"
+    "project_number": "347195275580",
+    "project_id": "leeup-9b20b",
+    "storage_bucket": "leeup-9b20b.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:969764385838:android:27792426cfe789fbacdbbf",
+        "mobilesdk_app_id": "1:347195275580:android:e64152e9682071e3774639",
         "android_client_info": {
-          "package_name": "com.aistudio.ixo.mzkqvp"
+          "package_name": "com.example.leeup_app"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyB76hAQ4EyJhrgez2Ide9NP7p0LNJVomLE"
+          "current_key": "AIzaSyBfdVwFGlVlcDxKlqcfTk_7f-_V6onaWS0"
         }
       ],
       "services": {
