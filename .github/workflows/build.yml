@@ -20,16 +20,15 @@ jobs:
           sed -i 's/id("dev.flutter.flutter-gradle-plugin")/id("dev.flutter.flutter-gradle-plugin")\n    id("com.google.gms.google-services")/' android/app/build.gradle.kts
           sed -i 's/id("com.android.application") version/id("com.google.gms.google-services") version "4.4.2" apply false\n    id("com.android.application") version/' android/settings.gradle.kts
           sed -i 's/mavenCentral()/maven { url = uri("https:\/\/maven-central." + "storage-download." + "googleapis.com\/maven2\/") }; mavenCentral()/g' android/settings.gradle.kts android/build.gradle.kts
+      - run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/leeup-release.jks
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=leeup\nstoreFile=leeup-release.jks\n' "${{ secrets.STORE_PASSWORD }}" "${{ secrets.KEY_PASSWORD }}" > android/key.properties
+          sed -i 's/signingConfig = signingConfigs.getByName("debug")/signingConfig = signingConfigs.create("release") { storeFile = file("leeup-release.jks"); storePassword = "${{ secrets.STORE_PASSWORD }}"; keyAlias = "leeup"; keyPassword = "${{ secrets.KEY_PASSWORD }}" }/' android/app/build.gradle.kts
       - run: cp /tmp/main_backup.dart lib/main.dart
       - run: rm -rf test
       - run: flutter pub add http firebase_core firebase_auth cloud_firestore
       - run: flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
-      - run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/leeup-release.jks
-          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
-          "$BUILD_TOOLS/zipalign" -p -f -v 4 build/app/outputs/flutter-apk/app-release.apk /tmp/app-aligned.apk
-          "$BUILD_TOOLS/apksigner" sign --ks /tmp/leeup-release.jks --ks-key-alias leeup --ks-pass "pass:${{ secrets.STORE_PASSWORD }}" --key-pass "pass:${{ secrets.KEY_PASSWORD }}" --out build/app/outputs/flutter-apk/app-signed.apk /tmp/app-aligned.apk
       - uses: actions/upload-artifact@v4
         with:
           name: LeeUp-App-APK
-          path: build/app/outputs/flutter-apk/app-signed.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
