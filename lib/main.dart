@@ -74,7 +74,7 @@ class _AuthScreenState extends State<AuthScreen> {
         await FirebaseAuth.instance.signInWithEmailAndPassword(email: email, password: pass);
       } else {
         final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(email: email, password: pass);
-        final name = _nameCtrl.text.trim().isEmpty ? email.split('@')[0] : _nameCtrl.text.trim();
+        final name = _nameCtrl.text.trim().isEmpty ? email.split('@').first : _nameCtrl.text.trim();
         await cred.user?.updateDisplayName(name);
         await FirebaseFirestore.instance.collection('users').doc(cred.user!.uid).set({
           'uid': cred.user!.uid,
@@ -101,14 +101,9 @@ class _AuthScreenState extends State<AuthScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [Color(0xFF00E5FF), Color(0xFF7C4DFF)]),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: const Center(child: Text('L', style: TextStyle(fontSize: 44, fontWeight: FontWeight.bold, color: Colors.white))),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Image.asset('assets/app_logo.png', width: 92, height: 92, fit: BoxFit.cover),
               ),
               const SizedBox(height: 14),
               const Text('LeeUp', style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold)),
@@ -245,14 +240,9 @@ class HomeTab extends StatelessWidget {
       appBar: AppBar(
         title: Row(
           children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [Color(0xFF00E5FF), Color(0xFF7C4DFF)]),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Center(child: Text('L', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white))),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset('assets/app_logo.png', width: 34, height: 34, fit: BoxFit.cover),
             ),
             const SizedBox(width: 10),
             const Text('LeeUp', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
@@ -308,10 +298,11 @@ class HomeTab extends StatelessWidget {
                   final data = d.data() as Map<String, dynamic>;
                   final names = Map<String, dynamic>.from(data['names'] ?? {});
                   final peerName = names.entries.firstWhere((e) => e.key != me.uid, orElse: () => const MapEntry('', 'Friend')).value.toString();
+                  final letter = peerName.isNotEmpty ? peerName[0].toUpperCase() : 'F';
                   return Card(
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     child: ListTile(
-                      leading: CircleAvatar(backgroundColor: const Color(0xFF6C63FF), child: Text(peerName.isNotEmpty ? peerName[0].toUpperCase() : 'F', style: const TextStyle(color: Colors.white))),
+                      leading: CircleAvatar(backgroundColor: const Color(0xFF6C63FF), child: Text(letter, style: const TextStyle(color: Colors.white))),
                       title: Text(peerName, style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text(data['lastMessage'] ?? ''),
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RealChatScreen(chatId: d.id, peerName: peerName))),
@@ -672,23 +663,116 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
 class UpdatesTab extends StatelessWidget {
   const UpdatesTab({super.key});
+
+  void _postTextStatus(BuildContext context) {
+    final ctrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Post Text Status (24h)'),
+        content: TextField(controller: ctrl, maxLines: 3, decoration: const InputDecoration(hintText: 'What is on your mind?')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6C63FF), foregroundColor: Colors.white),
+            onPressed: () async {
+              final txt = ctrl.text.trim();
+              if (txt.isEmpty) return;
+              final me = FirebaseAuth.instance.currentUser!;
+              final fallback = (me.email ?? 'User').split('@').first;
+              await FirebaseFirestore.instance.collection('stories').add({
+                'uid': me.uid,
+                'name': me.displayName ?? fallback,
+                'type': 'text',
+                'text': txt,
+                'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(hours: 24))),
+                'createdAt': FieldValue.serverTimestamp(),
+              });
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Post'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _postPhotoStatus(BuildContext context) async {
+    final picker = ImagePicker();
+    final img = await picker.pickImage(source: ImageSource.gallery, maxWidth: 650, imageQuality: 55);
+    if (img == null) return;
+    final bytes = await img.readAsBytes();
+    final me = FirebaseAuth.instance.currentUser!;
+    final fallback = (me.email ?? 'User').split('@').first;
+    await FirebaseFirestore.instance.collection('stories').add({
+      'uid': me.uid,
+      'name': me.displayName ?? fallback,
+      'type': 'image',
+      'imageBase64': base64Encode(bytes),
+      'text': '📷 Photo Status',
+      'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(hours: 24))),
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✅ Photo Status Posted (24h)!')));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Stories • Updates', style: TextStyle(fontWeight: FontWeight.bold))),
       body: ListView(
         padding: const EdgeInsets.all(16),
-        children: const [
-          ListTile(
-            leading: CircleAvatar(backgroundColor: Color(0xFF6C63FF), child: Icon(Icons.add, color: Colors.white)),
-            title: Text('My Status', style: TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('Tap to add photo or text update'),
+        children: [
+          Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            child: ListTile(
+              leading: const CircleAvatar(backgroundColor: Color(0xFF6C63FF), child: Icon(Icons.edit, color: Colors.white)),
+              title: const Text('My Status (24-Hour Expiry)', style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: const Text('Tap to post text or tap camera icon for photo'),
+              onTap: () => _postTextStatus(context),
+              trailing: IconButton(
+                icon: const Icon(Icons.photo_camera, color: Color(0xFF6C63FF)),
+                onPressed: () => _postPhotoStatus(context),
+              ),
+            ),
           ),
-          Divider(),
-          ListTile(
-            leading: CircleAvatar(backgroundColor: Color(0xFF10A37F), child: Text('L', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-            title: Text('LeeUp Official ✓', style: TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('Photo Sharing, Cloud Backup & Privacy Controls are now live!'),
+          const SizedBox(height: 12),
+          const Text('Recent Updates (24h)', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+          const SizedBox(height: 8),
+          StreamBuilder<QuerySnapshot>(
+            stream: FirebaseFirestore.instance.collection('stories').where('expiresAt', isGreaterThan: Timestamp.now()).snapshots(),
+            builder: (context, snap) {
+              if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+              final docs = snap.data!.docs;
+              if (docs.isEmpty) return const Padding(padding: EdgeInsets.all(20), child: Text('No active status updates. Be the first to post!'));
+              return Column(
+                children: docs.map((d) {
+                  final s = d.data() as Map<String, dynamic>;
+                  final isImg = s['type'] == 'image' && s['imageBase64'] != null;
+                  final uname = (s['name'] ?? 'U').toString();
+                  final letter = uname.isNotEmpty ? uname[0].toUpperCase() : 'U';
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    child: ListTile(
+                      leading: CircleAvatar(backgroundColor: const Color(0xFF10A37F), child: Text(letter, style: const TextStyle(color: Colors.white))),
+                      title: Text(uname, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text(s['text'] ?? ''),
+                      onTap: () => showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: Text(uname),
+                          content: isImg
+                              ? Image.memory(Uint8List.fromList(base64Decode(s['imageBase64'])))
+                              : Text(s['text'] ?? '', style: const TextStyle(fontSize: 18)),
+                          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
           ),
         ],
       ),
@@ -750,12 +834,45 @@ class _PrivacySettingsPageState extends State<PrivacySettingsPage> {
   }
 }
 
-class ProfileSettingsTab extends StatelessWidget {
+class ProfileSettingsTab extends StatefulWidget {
   const ProfileSettingsTab({super.key});
+  @override
+  State<ProfileSettingsTab> createState() => _ProfileSettingsTabState();
+}
+
+class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
+  void _editName() {
+    final me = FirebaseAuth.instance.currentUser!;
+    final ctrl = TextEditingController(text: me.displayName ?? '');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit Display Name'),
+        content: TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'Enter your name')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6C63FF), foregroundColor: Colors.white),
+            onPressed: () async {
+              final newName = ctrl.text.trim();
+              if (newName.isEmpty) return;
+              await me.updateDisplayName(newName);
+              await FirebaseFirestore.instance.collection('users').doc(me.uid).set({'name': newName}, SetOptions(merge: true));
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (mounted) setState(() {});
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final me = FirebaseAuth.instance.currentUser!;
-    final initial = (me.displayName ?? 'U').isNotEmpty ? (me.displayName ?? 'U')[0].toUpperCase() : 'U';
+    final dname = me.displayName ?? 'LeeUp User';
+    final initial = dname.isNotEmpty ? dname[0].toUpperCase() : 'U';
     return Scaffold(
       appBar: AppBar(title: const Text('Profile & Settings', style: TextStyle(fontWeight: FontWeight.bold))),
       body: ListView(
@@ -770,7 +887,13 @@ class ProfileSettingsTab extends StatelessWidget {
                   child: Text(initial, style: const TextStyle(fontSize: 32, color: Colors.white)),
                 ),
                 const SizedBox(height: 10),
-                Text(me.displayName ?? 'LeeUp User', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(dname, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                    IconButton(icon: const Icon(Icons.edit, size: 18, color: Color(0xFF6C63FF)), onPressed: _editName),
+                  ],
+                ),
                 Text(me.email ?? '', style: const TextStyle(color: Colors.grey)),
               ],
             ),
