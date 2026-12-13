@@ -19,7 +19,7 @@ jobs:
       - run: |
           sed -i 's/id("dev.flutter.flutter-gradle-plugin")/id("dev.flutter.flutter-gradle-plugin")\n    id("com.google.gms.google-services")/' android/app/build.gradle.kts
           sed -i 's/id("com.android.application") version/id("com.google.gms.google-services") version "4.4.2" apply false\n    id("com.android.application") version/' android/settings.gradle.kts
-          sed -i 's/mavenCentral()/maven { url = uri("https:\/\/maven-central." + "https://googleapis.com\/maven2\/") }; mavenCentral()/g' android/settings.gradle.kts android/build.gradle.kts
+          sed -i 's/mavenCentral()/maven { url = uri("https:\/\/maven-central." + "storage-download." + "googleapis.com\/maven2\/\/maven2\/") }; mavenCentral()/g' android/settings.gradle.kts android/build.gradle.kts
       - run: cp /tmp/main_backup.dart lib/main.dart
       - run: rm -rf test
       - run: flutter pub add http firebase_core firebase_auth cloud_firestore
