@@ -26,7 +26,7 @@ jobs:
           sed -i 's/signingConfig = signingConfigs.getByName("debug")/signingConfig = signingConfigs.create("release") { storeFile = file("leeup-release.jks"); storePassword = "${{ secrets.STORE_PASSWORD }}"; keyAlias = "leeup"; keyPassword = "${{ secrets.KEY_PASSWORD }}" }/' android/app/build.gradle.kts
       - run: cp /tmp/main_backup.dart lib/main.dart
       - run: rm -rf test
-      - run: flutter pub add http firebase_core firebase_auth cloud_firestore
+      - run: flutter pub add http firebase_core firebase_auth cloud_firestore image_picker
       - run: flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
       - uses: actions/upload-artifact@v4
         with:

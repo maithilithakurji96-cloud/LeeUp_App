@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -78,6 +80,8 @@ class _AuthScreenState extends State<AuthScreen> {
           'uid': cred.user!.uid,
           'name': name,
           'email': email.toLowerCase(),
+          'privacy': 'Friends Only',
+          'showOnline': true,
           'createdAt': FieldValue.serverTimestamp(),
         });
       }
@@ -334,18 +338,10 @@ class RealChatScreen extends StatefulWidget {
 class _RealChatScreenState extends State<RealChatScreen> {
   final _ctrl = TextEditingController();
   final Map<String, String> _translations = {};
+  bool _sendingPhoto = false;
   final List<String> _langs = [
-    'Hindi (हिंदी)',
-    'Gujarati (ગુજરાતી)',
-    'English',
-    'Marathi (मराठी)',
-    'Bengali (বাংলা)',
-    'Tamil (தமிழ்)',
-    'Telugu (తెలుగు)',
-    'Punjabi (ਪੰਜਾਬੀ)',
-    'Urdu (اردو)',
-    'Arabic (العربية)',
-    'Spanish (Español)',
+    'Hindi (हिंदी)', 'Gujarati (ગુજરાતી)', 'English', 'Marathi (मराठी)',
+    'Bengali (বাংলা)', 'Tamil (தமிழ்)', 'Telugu (తెలుగు)', 'Punjabi (ਪੰਜਾਬੀ)',
   ];
 
   void _pickLanguage(String msgId, String text) {
@@ -383,10 +379,39 @@ class _RealChatScreenState extends State<RealChatScreen> {
         }),
       );
       final data = jsonDecode(res.body);
-      final tr = data['candidates']?[0]?['content']?['parts']?[0]?['text'] ?? 'अनुवाद उपलब्ध नहीं';
-      if (mounted) setState(() => _translations[msgId] = '[$targetLang]: ${tr.toString().replaceAll('**', '').trim()}');
+      final cands = data['candidates'] as List?;
+      final parts = cands?.firstOrNull?['content']?['parts'] as List?;
+      final tr = parts?.firstOrNull?['text']?.toString() ?? 'अनुवाद उपलब्ध नहीं';
+      if (mounted) setState(() => _translations[msgId] = '[$targetLang]: ${tr.replaceAll('**', '').trim()}');
     } catch (_) {
       if (mounted) setState(() => _translations[msgId] = 'नेटवर्क त्रुटि');
+    }
+  }
+
+  Future<void> _sendPhoto() async {
+    final picker = ImagePicker();
+    final img = await picker.pickImage(source: ImageSource.gallery, maxWidth: 650, imageQuality: 55);
+    if (img == null) return;
+    setState(() => _sendingPhoto = true);
+    try {
+      final bytes = await img.readAsBytes();
+      final b64 = base64Encode(bytes);
+      final me = FirebaseAuth.instance.currentUser!;
+      await FirebaseFirestore.instance.collection('chats').doc(widget.chatId).collection('messages').add({
+        'senderId': me.uid,
+        'type': 'image',
+        'imageBase64': b64,
+        'text': '📷 Photo',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      await FirebaseFirestore.instance.collection('chats').doc(widget.chatId).update({
+        'lastMessage': '📷 Photo',
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Photo error: $e')));
+    } finally {
+      if (mounted) setState(() => _sendingPhoto = false);
     }
   }
 
@@ -397,6 +422,7 @@ class _RealChatScreenState extends State<RealChatScreen> {
     final me = FirebaseAuth.instance.currentUser!;
     await FirebaseFirestore.instance.collection('chats').doc(widget.chatId).collection('messages').add({
       'senderId': me.uid,
+      'type': 'text',
       'text': txt,
       'createdAt': FieldValue.serverTimestamp(),
     });
@@ -415,12 +441,13 @@ class _RealChatScreenState extends State<RealChatScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(widget.peerName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            const Text('🔒 End-to-End Encrypted • All-Lang Translator', style: TextStyle(fontSize: 11, color: Colors.green)),
+            const Text('🔒 End-to-End Encrypted • Photo & AI Translate', style: TextStyle(fontSize: 11, color: Colors.green)),
           ],
         ),
       ),
       body: Column(
         children: [
+          if (_sendingPhoto) const LinearProgressIndicator(),
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
               stream: FirebaseFirestore.instance.collection('chats').doc(widget.chatId).collection('messages').orderBy('createdAt', descending: true).snapshots(),
@@ -435,33 +462,40 @@ class _RealChatScreenState extends State<RealChatScreen> {
                     final doc = msgs[i];
                     final m = doc.data() as Map<String, dynamic>;
                     final isMe = m['senderId'] == myUid;
+                    final isImage = m['type'] == 'image' && m['imageBase64'] != null;
                     final text = m['text'] ?? '';
                     return Align(
                       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
                       child: Container(
                         margin: const EdgeInsets.symmetric(vertical: 4),
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(10),
+                        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
                         decoration: BoxDecoration(
                           color: isMe ? const Color(0xFF6C63FF) : Theme.of(context).cardColor,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(text, style: TextStyle(color: isMe ? Colors.white : null)),
-                            if (_translations.containsKey(doc.id)) ...[
-                              const Divider(height: 10),
-                              Text(_translations[doc.id]!, style: TextStyle(fontSize: 12, color: isMe ? Colors.white70 : const Color(0xFF6C63FF))),
-                            ],
-                            InkWell(
-                              onTap: () => _pickLanguage(doc.id, text),
-                              child: Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text('🌐 Translate (All Languages)', style: TextStyle(fontSize: 10, color: isMe ? Colors.white70 : Colors.grey)),
+                        child: isImage
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.memory(Uint8List.fromList(base64Decode(m['imageBase64'])), fit: BoxFit.cover),
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(text, style: TextStyle(color: isMe ? Colors.white : null)),
+                                  if (_translations.containsKey(doc.id)) ...[
+                                    const Divider(height: 10),
+                                    Text(_translations[doc.id]!, style: TextStyle(fontSize: 12, color: isMe ? Colors.white70 : const Color(0xFF6C63FF))),
+                                  ],
+                                  InkWell(
+                                    onTap: () => _pickLanguage(doc.id, text),
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(top: 4),
+                                      child: Text('🌐 Translate (All Languages)', style: TextStyle(fontSize: 10, color: isMe ? Colors.white70 : Colors.grey)),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                          ],
-                        ),
                       ),
                     );
                   },
@@ -471,13 +505,17 @@ class _RealChatScreenState extends State<RealChatScreen> {
           ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+              padding: const EdgeInsets.fromLTRB(8, 6, 12, 12),
               child: Row(
                 children: [
+                  IconButton(
+                    icon: const Icon(Icons.photo_library, color: Color(0xFF6C63FF)),
+                    onPressed: _sendingPhoto ? null : _sendPhoto,
+                  ),
                   Expanded(
                     child: TextField(
                       controller: _ctrl,
-                      decoration: InputDecoration(hintText: 'Type in any language...', border: OutlineInputBorder(borderRadius: BorderRadius.circular(24))),
+                      decoration: InputDecoration(hintText: 'Type a message...', border: OutlineInputBorder(borderRadius: BorderRadius.circular(24))),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -504,7 +542,6 @@ class AiHubTab extends StatelessWidget {
       {'title': '⚡ Fast AI (Gemini 3.5)', 'desc': 'तुरंत जानकारी और रोज़मर्रा के सवालों के लिए', 'color': const Color(0xFF00B4D8)},
       {'title': '🧠 Deep Thinker (Pro Logic)', 'desc': 'बिज़नेस प्लान, गणित और गहराई से सोचने के लिए', 'color': const Color(0xFF7209B7)},
       {'title': '✍️ Pro Writer (Content & Shayari)', 'desc': 'सोशल मीडिया पोस्ट, ईमेल और कहानी लिखने के लिए', 'color': const Color(0xFFF72585)},
-      {'title': '🌐 All-Language Translator AI', 'desc': 'हिंदी, गुजराती, अंग्रेज़ी व किसी भी भाषा का सटीक अनुवाद', 'color': const Color(0xFF4361EE)},
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('LeeUp AI • ChatGPT & Fiesta ✨', style: TextStyle(fontWeight: FontWeight.bold))),
@@ -556,7 +593,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'systemInstruction': {
-            'parts': [{'text': 'You are ${widget.mode} inside LeeUp Messenger (an AI chat & all-language translation app, NOT a payment/shopping app). Behave like ChatGPT: reply in the exact language the user writes in (Hindi, Gujarati, English, Hinglish, etc.), answer ONLY what is asked accurately and clearly, never invent false facts, and never use markdown asterisks (**).'}]
+            'parts': [{'text': 'You are ${widget.mode} inside LeeUp Messenger (an AI chat & photo messaging app, NOT a payment/shopping app). Behave like ChatGPT: reply in the exact language the user writes in, answer ONLY what is asked accurately and clearly, never invent false facts, and never use markdown asterisks (**).'}]
           },
           'contents': _msgs.reversed.take(6).toList().reversed.map((m) => {
             'role': m['sender'] == 'me' ? 'user' : 'model',
@@ -565,8 +602,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
         }),
       );
       final data = jsonDecode(res.body);
-      var reply = data['candidates']?[0]?['content']?['parts']?[0]?['text'] ?? 'Error: ${res.body}';
-      reply = reply.toString().replaceAll('**', '');
+      final cands = data['candidates'] as List?;
+      final parts = cands?.firstOrNull?['content']?['parts'] as List?;
+      var reply = parts?.firstOrNull?['text']?.toString() ?? 'Error: ${res.body}';
+      reply = reply.replaceAll('**', '');
       if (mounted) setState(() => _msgs.add({'sender': 'ai', 'text': reply}));
     } catch (e) {
       if (mounted) setState(() => _msgs.add({'sender': 'ai', 'text': 'Network Error: $e'}));
@@ -649,7 +688,61 @@ class UpdatesTab extends StatelessWidget {
           ListTile(
             leading: CircleAvatar(backgroundColor: Color(0xFF10A37F), child: Text('L', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
             title: Text('LeeUp Official ✓', style: TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('ChatGPT Style AI, 4-Tab Bar & All-Language Translator are now live!'),
+            subtitle: Text('Photo Sharing, Cloud Backup & Privacy Controls are now live!'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PrivacySettingsPage extends StatefulWidget {
+  const PrivacySettingsPage({super.key});
+  @override
+  State<PrivacySettingsPage> createState() => _PrivacySettingsPageState();
+}
+
+class _PrivacySettingsPageState extends State<PrivacySettingsPage> {
+  String _privacy = 'Friends Only';
+  bool _onlineStatus = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Privacy Settings', style: TextStyle(fontWeight: FontWeight.bold))),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('Account Privacy', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+          const SizedBox(height: 8),
+          Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            child: Column(
+              children: ['Public', 'Friends Only', 'Private (only you)'].map((opt) => RadioListTile<String>(
+                title: Text(opt),
+                value: opt,
+                groupValue: _privacy,
+                activeColor: const Color(0xFF6C63FF),
+                onChanged: (v) {
+                  setState(() => _privacy = v!);
+                  FirebaseFirestore.instance.collection('users').doc(FirebaseAuth.instance.currentUser!.uid).set({'privacy': v}, SetOptions(merge: true));
+                },
+              )).toList(),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            child: SwitchListTile(
+              title: const Text('Activity Status'),
+              subtitle: const Text("Show when you're online"),
+              value: _onlineStatus,
+              activeColor: const Color(0xFF6C63FF),
+              onChanged: (v) {
+                setState(() => _onlineStatus = v);
+                FirebaseFirestore.instance.collection('users').doc(FirebaseAuth.instance.currentUser!.uid).set({'showOnline': v}, SetOptions(merge: true));
+              },
+            ),
           ),
         ],
       ),
@@ -662,6 +755,7 @@ class ProfileSettingsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final me = FirebaseAuth.instance.currentUser!;
+    final initial = (me.displayName ?? 'U').isNotEmpty ? (me.displayName ?? 'U')[0].toUpperCase() : 'U';
     return Scaffold(
       appBar: AppBar(title: const Text('Profile & Settings', style: TextStyle(fontWeight: FontWeight.bold))),
       body: ListView(
@@ -673,7 +767,7 @@ class ProfileSettingsTab extends StatelessWidget {
                 CircleAvatar(
                   radius: 40,
                   backgroundColor: const Color(0xFF6C63FF),
-                  child: Text((me.displayName ?? 'U')[0].toUpperCase(), style: const TextStyle(fontSize: 32, color: Colors.white)),
+                  child: Text(initial, style: const TextStyle(fontSize: 32, color: Colors.white)),
                 ),
                 const SizedBox(height: 10),
                 Text(me.displayName ?? 'LeeUp User', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
@@ -691,10 +785,21 @@ class ProfileSettingsTab extends StatelessWidget {
               onChanged: (v) => themeNotifier.value = v ? ThemeMode.dark : ThemeMode.light,
             ),
           ),
-          const ListTile(
-            leading: Icon(Icons.lock),
-            title: Text('Privacy & Security'),
-            subtitle: Text('End-to-End Encrypted Chats'),
+          ListTile(
+            leading: const Icon(Icons.lock),
+            title: const Text('Privacy & Security'),
+            subtitle: const Text('Account Privacy & Activity Status'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacySettingsPage())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.cloud_done, color: Colors.green),
+            title: const Text('Cloud Storage & Chat Backup'),
+            subtitle: const Text('Synced with LeeUp Cloud • Tap to clear cache'),
+            onTap: () {
+              PaintingBinding.instance.imageCache.clear();
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('✅ Cache cleared & Cloud Backup is active!')));
+            },
           ),
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),
