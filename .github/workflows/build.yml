@@ -22,7 +22,7 @@ jobs:
       - run: cp /tmp/main_backup.dart lib/main.dart
       - run: rm -rf test
       - run: flutter pub add http firebase_core firebase_auth cloud_firestore
-      - run: flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
+      - run: sed -i "s/mavenCentral()/maven { url = uri(\"https://https://googleapis.com/maven2/\") }; mavenCentral()/g" android/settings.gradle.kts android/build.gradle.kts && flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
       - run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/leeup-release.jks
           BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
