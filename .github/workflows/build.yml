@@ -25,8 +25,9 @@ jobs:
       - run: flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
       - run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/leeup-release.jks
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
-          "$APKSIGNER" sign --ks /tmp/leeup-release.jks --ks-key-alias leeup --ks-pass "pass:${{ secrets.STORE_PASSWORD }}" --key-pass "pass:${{ secrets.KEY_PASSWORD }}" --out build/app/outputs/flutter-apk/app-signed.apk build/app/outputs/flutter-apk/app-release.apk
+          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+          "$BUILD_TOOLS/zipalign" -p -f -v 4 build/app/outputs/flutter-apk/app-release.apk /tmp/app-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks /tmp/leeup-release.jks --ks-key-alias leeup --ks-pass "pass:${{ secrets.STORE_PASSWORD }}" --key-pass "pass:${{ secrets.KEY_PASSWORD }}" --out build/app/outputs/flutter-apk/app-signed.apk /tmp/app-aligned.apk
       - uses: actions/upload-artifact@v4
         with:
           name: LeeUp-App-APK
