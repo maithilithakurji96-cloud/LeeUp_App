@@ -43,7 +43,7 @@ class LeeUpApp extends StatelessWidget {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Scaffold(body: Center(child: CircularProgressIndicator()));
               }
-              if (snapshot.hasData) return const MainShell();
+              if (snapshot.hasData) return MainShell();
               return const AuthScreen();
             },
           ),
